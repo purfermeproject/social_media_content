@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content Performance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz@8..60&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--color-bg:#ffffff;--color-panel:#ffffff;--color-fg:#16161a;--color-fg-muted:#5f6068;--color-border-line:#e3e3e8;
+--color-ok:#11845b;--color-bad:#c4352b;--color-warn:#c98a00;
+--c1:#e4572e;--c2:#2f6fde;--c3:#14946a;
+--cds-chart-muted:#c9cad1;--cds-chart-grid:#ececf0;--cds-chart-axis:#c9cad1;--cds-chart-reference:#8a8b94;
+--cds-text-secondary:#5f6068;--cds-surface-popover:#ffffff;--cds-border:#dcdce2;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.12);
+--font-anthropic-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--font-anthropic-serif:"Source Serif 4",Georgia,serif;
+--cds-font-size-caption:13px;--cds-font-size-body:15px;--cds-font-size-heading:19px;--cds-font-weight-medium:600;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:18px;--cds-gap-xl:28px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:18px;--cds-radius:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+--color-bg:#111114;--color-panel:#19191d;--color-fg:#ececef;--color-fg-muted:#a0a1aa;--color-border-line:#2c2c33;
+--color-ok:#3ccf91;--color-bad:#ff6b5e;--c1:#ff7a52;--c2:#5b93ff;--c3:#35c48f;
+--cds-chart-muted:#4a4b55;--cds-chart-grid:#26262c;--cds-chart-axis:#4a4b55;--cds-chart-reference:#8d8e98;
+--cds-text-secondary:#a0a1aa;--cds-surface-popover:#222228;--cds-border:#34343c;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--color-bg);color:var(--color-fg);font:15px/1.5 var(--font-anthropic-sans);overflow-x:clip}
+.page{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.ct a{color:var(--c2)}
+.ct code{font-size:13px}
+.ct .btn{text-decoration:none;display:inline-flex;align-items:center}
+.dash-select{font:inherit;font-size:15px;padding:8px 32px 8px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background-color:var(--color-panel);color:var(--color-fg);min-height:40px}
+.ct table.log td .m{color:var(--color-fg-muted)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<main class="page">
+<style>
+.ct{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.ct h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 var(--cds-gap-sm)}
+.ct h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.ct h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-sm)}
+.ct .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-md)}
+.ct .lede{font-size:17px;max-width:68ch;margin:0}
+.ct .note{background:color-mix(in srgb,var(--color-warn) 14%,transparent);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-md);margin:var(--cds-gap-md) 0 0;font-size:var(--cds-font-size-caption)}
+.ct .bar-top{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+.ct .bar-top label{display:flex;flex-direction:column;gap:2px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ct .grow{flex:1}
+.ct .btn{font:inherit;font-size:15px;padding:10px 16px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer;min-height:44px}
+.ct .btn:hover{border-color:var(--color-fg-muted)}
+.ct .btn.primary{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.ct .btn.small{min-height:32px;padding:4px 10px;font-size:13px}
+.ct .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.ct .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.ct .kpi .lab{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ct .kpi .val{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(26px,3vw,34px);line-height:1.15;font-variant-numeric:tabular-nums;display:block;margin:4px 0}
+.ct .chg{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ct .chg.good{color:var(--color-ok)}.ct .chg.bad{color:var(--color-bad)}
+.ct .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:var(--cds-gap-lg)}
+.ct .fig{position:relative;min-height:320px}
+.ct .fig svg{display:block}
+.ct .fig text{fill:var(--cds-text-secondary);font-size:12px}
+.ct .fig .domain{stroke:var(--cds-chart-axis)}.ct .fig .tick line{stroke:var(--cds-chart-grid)}
+.ct .empty{color:var(--color-fg-muted);padding:var(--cds-pad-lg) 0}
+.ct .tip{position:absolute;z-index:3;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:13px;max-width:240px;line-height:1.4}
+.ct .tip .m{color:var(--cds-text-secondary)}
+.ct .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-sm)}
+.ct .legend span{display:inline-flex;align-items:center;gap:6px}
+.ct .sw{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--cds-chart-muted)}
+.ct .shape{width:10px;height:10px;fill:var(--color-fg-muted)}
+.ct .mx-wrap{overflow-x:auto}
+.ct table.mx{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.ct table.mx th{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:400;text-align:left;padding:2px 4px}
+.ct table.mx td{border-radius:6px;padding:10px 8px;vertical-align:top;background:color-mix(in srgb,var(--color-border-line) 40%,transparent)}
+.ct table.mx td b{display:block;font-size:20px;font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.ct table.mx td small{display:block;font-size:12px;color:var(--color-fg-muted);margin-top:2px}
+.ct .metric{margin-bottom:var(--cds-gap-md)}
+.ct .metric h4{font-size:13px;font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.ct .brow{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.ct .track{height:12px;border-radius:3px;background:color-mix(in srgb,var(--color-border-line) 50%,transparent);overflow:hidden}
+.ct .track span{display:block;height:100%;border-radius:3px;background:var(--cds-chart-muted)}
+.ct .brow b{font-weight:var(--cds-font-weight-medium);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct .brow.best b{color:var(--color-fg)}
+.ct ol.ins{margin:0;padding-left:1.3em;display:grid;gap:10px;font-size:16px;max-width:75ch}
+.ct ol.top{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ct ol.top li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--color-border-line)}
+.ct ol.top .rk{font-family:var(--font-anthropic-serif);font-size:22px;color:var(--color-fg-muted)}
+.ct ol.top .t{font-weight:var(--cds-font-weight-medium)}
+.ct ol.top .hk{font-size:13px;font-style:italic;margin:2px 0}
+.ct ol.top .m{font-size:12px;color:var(--color-fg-muted)}
+.ct ol.top .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct .scroll{overflow-x:auto}
+.ct table.log{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.ct table.log th{text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);padding:6px 8px;border-bottom:1px solid var(--color-border-line);position:sticky;top:0;background:var(--color-panel)}
+.ct table.log td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);font-variant-numeric:tabular-nums}
+.ct table.log td.n,.ct table.log th.n{text-align:right}
+.ct table.log td.topic{white-space:normal;min-width:180px}
+.ct .pill{display:inline-flex;align-items:center;gap:5px}
+.ct form.add{display:grid;gap:var(--cds-gap-md)}
+.ct .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-sm) var(--cds-gap-md)}
+.ct .fgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
+.ct .fgrid .wide{grid-column:1/-1}
+.ct .fgrid input,.ct .fgrid textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);width:100%}
+.ct .fgrid .dash-select{width:100%;font-size:16px}
+.ct fieldset{border:0;padding:0;margin:0}
+.ct legend.fl{font-weight:var(--cds-font-weight-medium);font-size:14px;margin-bottom:6px;padding:0}
+.ct .formact{display:flex;gap:var(--cds-gap-sm);flex-wrap:wrap;align-items:center}
+.ct .ok{color:var(--color-ok)}.ct .err{color:var(--color-bad)}
+.ct details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.ct dl{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 16px;font-size:14px}
+.ct dt{font-weight:var(--cds-font-weight-medium)}.ct dd{margin:0;color:var(--color-fg-muted)}
+@media (max-width:600px){.ct dl{grid-template-columns:1fr}.ct dd{margin-bottom:6px}}
+</style>
+
+<div class="ct">
+<header id="top">
+  <h1>Content performance</h1>
+  <p class="lede"><span data-draw="lede" class="dash-skeleton"></span></p>
+  <p class="note" id="sample-note" hidden>You’re looking at sample posts. Connect your Google Sheet in <code>config.js</code> (see the README) and add your first post, and everything switches to your numbers.</p>
+  <p class="note" id="error-note" hidden>Couldn’t read the Google Sheet, so these are sample posts. Check that the sheet is published to the web as CSV and the link in <code>config.js</code> is right.</p>
+  <p class="sub" id="updated" style="margin-top:8px"></p>
+</header>
+
+<div class="bar-top" id="controls">
+  <label>Period<select class="dash-select" id="f-range" aria-label="Period"><option value="all">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
+  <label>Format<select class="dash-select" id="f-format" aria-label="Format"><option value="all">All formats</option><option>Reel</option><option>Static</option><option>Carousel</option></select></label>
+  <label>Content type<select class="dash-select" id="f-type" aria-label="Content type"><option value="all">All types</option><option>Humor</option><option>Office vlog</option><option>Educational</option></select></label>
+  <span class="grow"></span>
+  <button type="button" class="btn" id="refresh">Refresh</button>
+  <a class="btn primary" id="open-sheet" href="#" target="_blank" rel="noopener">+ Add a post in the sheet</a>
+</div>
+
+
+
+<p class="sub" style="margin:0">Showing <b data-draw="window">—</b>.</p>
+
+<section class="kpis" id="kpis">
+  <div class="card kpi"><div class="lab">Posts</div><span class="val" data-draw="kv" data-k="posts" data-source="kpis" data-field="posts" data-row="0">—</span><div class="chg" data-draw="kc" data-k="posts"></div></div>
+  <div class="card kpi"><div class="lab">Total views</div><span class="val" data-draw="kv" data-k="views" data-source="kpis" data-field="views" data-row="0">—</span><div class="chg" data-draw="kc" data-k="views"></div></div>
+  <div class="card kpi"><div class="lab">Avg views per post</div><span class="val" data-draw="kv" data-k="avg_views" data-source="kpis" data-field="avg_views" data-row="0">—</span><div class="chg" data-draw="kc" data-k="avg_views"></div></div>
+  <div class="card kpi"><div class="lab">Engagement rate</div><span class="val" data-draw="kv" data-k="er" data-source="kpis" data-field="er" data-row="0">—</span><div class="chg" data-draw="kc" data-k="er"></div></div>
+  <div class="card kpi"><div class="lab">Follows per 1,000 views</div><span class="val" data-draw="kv" data-k="follows_per_1k" data-source="kpis" data-field="follows_per_1k" data-row="0">—</span><div class="chg" data-draw="kc" data-k="follows_per_1k"></div></div>
+  <div class="card kpi"><div class="lab">Reel retention</div><span class="val" data-draw="kv" data-k="retention_pct" data-source="kpis" data-field="retention_pct" data-row="0">—</span><div class="chg" data-draw="kc" data-k="retention_pct"></div></div>
+</section>
+
+<section class="card" id="timeline-card">
+  <h2>Every post, over time</h2>
+  <p class="sub">Each mark is one post. The dashed line is your median views; the solid line is the average of the last 5 posts.</p>
+  <div class="legend">
+    <span><i class="sw" data-type="Humor"></i>Humor</span><span><i class="sw" data-type="Office vlog"></i>Office vlog</span><span><i class="sw" data-type="Educational"></i>Educational</span>
+    <span><svg class="shape" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5"/></svg>Reel</span><span><svg class="shape" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg>Static</span><span><svg class="shape" viewBox="0 0 10 10"><path d="M5 0L10 5L5 10L0 5Z"/></svg>Carousel</span>
+  </div>
+  <div class="fig" id="timeline" data-draw="timeline" data-source="active"></div>
+</section>
+
+<section class="card" id="insights-card">
+  <h2>What to make next</h2>
+  <p class="sub">Worked out from the posts in view. Groups with fewer than 2 posts are left out.</p>
+  <ol class="ins" id="insights" data-draw="insights" data-source="insights"></ol>
+</section>
+
+<div class="two">
+  <section class="card" id="matrix-card">
+    <h2>Where type meets format</h2>
+    <p class="sub">Average views per post, with engagement rate and post count. Darker means more views.</p>
+    <div class="mx-wrap"><table class="mx" id="matrix">
+      <thead><tr><th></th><th>Reel</th><th>Static</th><th>Carousel</th></tr></thead>
+      <tbody><tr><th scope="row">Humor</th><td><b data-draw="mv" data-type="Humor" data-format="Reel" data-source="matrix" data-field="avg_views" data-where="type=Humor&amp;format=Reel">—</b><small data-draw="ms" data-type="Humor" data-format="Reel"></small></td><td><b data-draw="mv" data-type="Humor" data-format="Static" data-source="matrix" data-field="avg_views" data-where="type=Humor&amp;format=Static">—</b><small data-draw="ms" data-type="Humor" data-format="Static"></small></td><td><b data-draw="mv" data-type="Humor" data-format="Carousel" data-source="matrix" data-field="avg_views" data-where="type=Humor&amp;format=Carousel">—</b><small data-draw="ms" data-type="Humor" data-format="Carousel"></small></td></tr><tr><th scope="row">Office vlog</th><td><b data-draw="mv" data-type="Office vlog" data-format="Reel" data-source="matrix" data-field="avg_views" data-where="type=Office vlog&amp;format=Reel">—</b><small data-draw="ms" data-type="Office vlog" data-format="Reel"></small></td><td><b data-draw="mv" data-type="Office vlog" data-format="Static" data-source="matrix" data-field="avg_views" data-where="type=Office vlog&amp;format=Static">—</b><small data-draw="ms" data-type="Office vlog" data-format="Static"></small></td><td><b data-draw="mv" data-type="Office vlog" data-format="Carousel" data-source="matrix" data-field="avg_views" data-where="type=Office vlog&amp;format=Carousel">—</b><small data-draw="ms" data-type="Office vlog" data-format="Carousel"></small></td></tr><tr><th scope="row">Educational</th><td><b data-draw="mv" data-type="Educational" data-format="Reel" data-source="matrix" data-field="avg_views" data-where="type=Educational&amp;format=Reel">—</b><small data-draw="ms" data-type="Educational" data-format="Reel"></small></td><td><b data-draw="mv" data-type="Educational" data-format="Static" data-source="matrix" data-field="avg_views" data-where="type=Educational&amp;format=Static">—</b><small data-draw="ms" data-type="Educational" data-format="Static"></small></td><td><b data-draw="mv" data-type="Educational" data-format="Carousel" data-source="matrix" data-field="avg_views" data-where="type=Educational&amp;format=Carousel">—</b><small data-draw="ms" data-type="Educational" data-format="Carousel"></small></td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="card" id="types-card">
+    <h2>Content types head to head</h2>
+    <p class="sub">Darker bar marks the leader on each measure.</p>
+    <div class="metric"><h4>Avg views per post</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="avg_views" data-k="Humor"></div><b data-draw="tval" data-m="avg_views" data-k="Humor" data-source="byType" data-field="avg_views" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="avg_views" data-k="Office vlog"></div><b data-draw="tval" data-m="avg_views" data-k="Office vlog" data-source="byType" data-field="avg_views" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="avg_views" data-k="Educational"></div><b data-draw="tval" data-m="avg_views" data-k="Educational" data-source="byType" data-field="avg_views" data-where="type=Educational">—</b></div></div><div class="metric"><h4>Engagement rate</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="er" data-k="Humor"></div><b data-draw="tval" data-m="er" data-k="Humor" data-source="byType" data-field="er" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="er" data-k="Office vlog"></div><b data-draw="tval" data-m="er" data-k="Office vlog" data-source="byType" data-field="er" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="er" data-k="Educational"></div><b data-draw="tval" data-m="er" data-k="Educational" data-source="byType" data-field="er" data-where="type=Educational">—</b></div></div><div class="metric"><h4>Share rate</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="share_rate" data-k="Humor"></div><b data-draw="tval" data-m="share_rate" data-k="Humor" data-source="byType" data-field="share_rate" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="share_rate" data-k="Office vlog"></div><b data-draw="tval" data-m="share_rate" data-k="Office vlog" data-source="byType" data-field="share_rate" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="share_rate" data-k="Educational"></div><b data-draw="tval" data-m="share_rate" data-k="Educational" data-source="byType" data-field="share_rate" data-where="type=Educational">—</b></div></div><div class="metric"><h4>Save rate</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="save_rate" data-k="Humor"></div><b data-draw="tval" data-m="save_rate" data-k="Humor" data-source="byType" data-field="save_rate" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="save_rate" data-k="Office vlog"></div><b data-draw="tval" data-m="save_rate" data-k="Office vlog" data-source="byType" data-field="save_rate" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="save_rate" data-k="Educational"></div><b data-draw="tval" data-m="save_rate" data-k="Educational" data-source="byType" data-field="save_rate" data-where="type=Educational">—</b></div></div><div class="metric"><h4>Follows per 1,000 views</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="follows_per_1k" data-k="Humor"></div><b data-draw="tval" data-m="follows_per_1k" data-k="Humor" data-source="byType" data-field="follows_per_1k" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="follows_per_1k" data-k="Office vlog"></div><b data-draw="tval" data-m="follows_per_1k" data-k="Office vlog" data-source="byType" data-field="follows_per_1k" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="follows_per_1k" data-k="Educational"></div><b data-draw="tval" data-m="follows_per_1k" data-k="Educational" data-source="byType" data-field="follows_per_1k" data-where="type=Educational">—</b></div></div><div class="metric"><h4>Reel retention</h4><div class="brow"><span>Humor</span><div class="track" data-draw="tbar" data-m="retention_pct" data-k="Humor"></div><b data-draw="tval" data-m="retention_pct" data-k="Humor" data-source="byType" data-field="retention_pct" data-where="type=Humor">—</b></div><div class="brow"><span>Office vlog</span><div class="track" data-draw="tbar" data-m="retention_pct" data-k="Office vlog"></div><b data-draw="tval" data-m="retention_pct" data-k="Office vlog" data-source="byType" data-field="retention_pct" data-where="type=Office vlog">—</b></div><div class="brow"><span>Educational</span><div class="track" data-draw="tbar" data-m="retention_pct" data-k="Educational"></div><b data-draw="tval" data-m="retention_pct" data-k="Educational" data-source="byType" data-field="retention_pct" data-where="type=Educational">—</b></div></div>
+  </section>
+</div>
+
+<div class="two">
+  <section class="card" id="retention-card">
+    <h2>Reel length vs how much people watch</h2>
+    <p class="sub">Retention = average watch time ÷ reel length. Reels with both filled in.</p>
+    <div class="fig" id="retention" data-draw="retention" data-source="active" style="min-height:280px"></div>
+  </section>
+  <section class="card" id="timing-card">
+    <h2>Best day to post</h2>
+    <p class="sub">Average views per post by weekday.</p>
+    <div class="brow"><span>Monday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Monday"></div><b data-draw="dval" data-m="avg_views" data-k="Monday" data-source="byDay" data-field="avg_views" data-where="weekday=Monday">—</b></div><div class="brow"><span>Tuesday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Tuesday"></div><b data-draw="dval" data-m="avg_views" data-k="Tuesday" data-source="byDay" data-field="avg_views" data-where="weekday=Tuesday">—</b></div><div class="brow"><span>Wednesday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Wednesday"></div><b data-draw="dval" data-m="avg_views" data-k="Wednesday" data-source="byDay" data-field="avg_views" data-where="weekday=Wednesday">—</b></div><div class="brow"><span>Thursday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Thursday"></div><b data-draw="dval" data-m="avg_views" data-k="Thursday" data-source="byDay" data-field="avg_views" data-where="weekday=Thursday">—</b></div><div class="brow"><span>Friday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Friday"></div><b data-draw="dval" data-m="avg_views" data-k="Friday" data-source="byDay" data-field="avg_views" data-where="weekday=Friday">—</b></div><div class="brow"><span>Saturday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Saturday"></div><b data-draw="dval" data-m="avg_views" data-k="Saturday" data-source="byDay" data-field="avg_views" data-where="weekday=Saturday">—</b></div><div class="brow"><span>Sunday</span><div class="track" data-draw="dbar" data-m="avg_views" data-k="Sunday"></div><b data-draw="dval" data-m="avg_views" data-k="Sunday" data-source="byDay" data-field="avg_views" data-where="weekday=Sunday">—</b></div>
+    <h3 style="margin-top:var(--cds-gap-lg)">Which hooks work</h3>
+    <p class="sub">Average views per post by the hook style you logged.</p>
+    <div id="hooks" data-draw="hooks" data-source="byHook"></div>
+  </section>
+</div>
+
+<section class="card" id="top-card">
+  <h2>Top 5 posts</h2>
+  <p class="sub">By views, with what made them travel. Study these before you script the next one.</p>
+  <ol class="top" id="top5" data-draw="top" data-source="active"></ol>
+</section>
+
+<section class="card" id="log-card">
+  <h2>Post log</h2>
+  <p class="sub">Every post in view, newest first. To fix a post, change it in the sheet and press Refresh. Hook is the opening line; hook style is the kind of hook. ER = engagement rate; Ret. = retention.</p>
+  <div class="scroll">
+  <table class="log" id="log" data-source="active" data-row-key="id">
+    <thead><tr>
+      <th data-field="date">Date</th><th data-field="format">Format</th><th data-field="type">Type</th><th data-field="topic">Topic</th><th data-field="hook_line">Hook</th><th data-field="hook">Hook style</th>
+      <th class="n" data-field="duration_s">Length</th><th class="n" data-field="views">Views</th><th class="n" data-field="likes">Likes</th><th class="n" data-field="comments">Comm.</th><th class="n" data-field="shares">Shares</th><th class="n" data-field="saves">Saves</th><th class="n" data-field="follows">Follows</th><th class="n" data-field="retention_s">Watch (s)</th><th class="n" data-field="retention_pct">Ret.</th><th class="n" data-field="er">ER</th><th data-field="script_link">Script</th><th>Sheet</th>
+    </tr></thead>
+    <tbody data-draw="log"></tbody>
+  </table>
+  </div>
+</section>
+
+<details class="card" id="defs">
+  <summary>How each number is worked out</summary>
+  <dl>
+    <dt>Engagement rate</dt><dd>(likes + comments + shares + saves) ÷ views. Rates for a group add everything up first, so a viral post counts for its size.</dd>
+    <dt>Share rate</dt><dd>Shares ÷ views. The best sign a post can reach new people.</dd>
+    <dt>Save rate</dt><dd>Saves ÷ views. People plan to come back to it, a strong signal for educational posts.</dd>
+    <dt>Follows per 1,000 views</dt><dd>Follows ÷ views × 1,000. How well a post turns strangers into followers.</dd>
+    <dt>Retention</dt><dd>Average watch time ÷ reel length, for reels only. Above 100% means people rewatch.</dd>
+    <dt>Change figures</dt><dd>With “Last 30” or “Last 90 days” picked, each card compares against the same number of days just before.</dd>
+  </dl>
+</details>
+</div>
+
+<script>
+// Small stand-in for the claude.ai dashboard runtime: calcs, drawings and filters.
+{
+const calcs = [], draws = {}, values = {}, status = {};
+const params = { range: 'all', format: 'all', type: 'all' };
+window.dash = {
+  colors: ['var(--c1)', 'var(--c2)', 'var(--c3)'],
+  calc: (id, o) => calcs.push({ id, ...o }),
+  draw: (name, fn) => { draws[name] = fn; },
+  params: () => params,
+  setParams: (p) => { Object.assign(params, p); window.dash.run(); },
+  data: (id) => ({ status: status[id] || 'loading', data: values[id] ?? [] }),
+  load: (posts, sample, st) => {
+    values.posts = posts; values.sample = sample;
+    status.posts = status.sample = st;
+    window.dash.run();
+  },
+  run: () => {
+    if (status.posts === 'ok') for (const c of calcs) { values[c.id] = c.fn(...c.inputs.map((i) => values[i])); status[c.id] = 'ok'; }
+    window.dash.render();
+  },
+  render: () => {
+    for (const [name, fn] of Object.entries(draws)) document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => { try { fn(el); } catch (e) { console.error(name, e); } });
+  },
+};
+}
+</script>
+<script>
+{
+const TYPES = ['Humor', 'Office vlog', 'Educational'];
+const FORMATS = ['Reel', 'Static', 'Carousel'];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const agg = (rows) => {
+  const v = d3.sum(rows, (r) => r.views);
+  const eng = d3.sum(rows, (r) => r.likes + r.comments + r.shares + r.saves);
+  const reels = rows.filter((r) => r.retention_pct != null);
+  return {
+    posts: rows.length, views: v, avg_views: rows.length ? v / rows.length : null,
+    er: v ? eng / v : null,
+    share_rate: v ? d3.sum(rows, (r) => r.shares) / v : null,
+    save_rate: v ? d3.sum(rows, (r) => r.saves) / v : null,
+    follows: d3.sum(rows, (r) => r.follows),
+    follows_per_1k: v ? d3.sum(rows, (r) => r.follows) / v * 1000 : null,
+    retention_pct: reels.length ? d3.mean(reels, (r) => r.retention_pct) : null,
+  };
+};
+const inWindow = (r, p, offset) => {
+  const days = p.range === '30' ? 30 : p.range === '90' ? 90 : null;
+  if (!days) return offset === 0;
+  const age = (Date.now() - Date.parse(r.date + 'T00:00:00Z')) / 864e5;
+  return age >= days * offset && age < days * (offset + 1);
+};
+const pick = (r, p) => (p.format === 'all' || !p.format || r.format === p.format) && (p.type === 'all' || !p.type || r.type === p.type);
+window.CT = { TYPES, FORMATS, DAYS, agg };
+
+dash.calc('all', {
+  title: 'All posts with rates',
+  description: 'Your saved posts with their rates worked out. Until the first post is saved, the sample posts stand in.',
+  inputs: ['posts', 'sample'],
+  fn: (posts, sample) => {
+    const num = (v) => (v === '' || v == null || isNaN(+v)) ? null : +v;
+    const src = posts.length ? posts : sample;
+    return src.map((r, i) => {
+      const views = num(r.views) || 0, likes = num(r.likes) || 0, comments = num(r.comments) || 0;
+      const shares = num(r.shares) || 0, saves = num(r.saves) || 0, follows = num(r.follows) || 0;
+      const dur = num(r.duration_s), ret = num(r.retention_s);
+      return {
+        id: posts.length ? String(r.id) : 'sample-' + (i + 1), sample: !posts.length,
+        date: String(r.date || ''), time: r.time || '', format: r.format || '', type: r.type || '',
+        topic: r.topic || '', hook_line: r.hook_line || '', hook: r.hook || '', audio: r.audio || '', script_link: r.script_link || '', notes: r.notes || '',
+        duration_s: dur, views, likes, comments, shares, saves, follows, retention_s: ret,
+        er: views ? (likes + comments + shares + saves) / views : null,
+        share_rate: views ? shares / views : null,
+        save_rate: views ? saves / views : null,
+        follows_per_1k: views ? follows / views * 1000 : null,
+        retention_pct: dur && ret != null ? ret / dur : null,
+        weekday: r.date ? (new Date(r.date + 'T00:00:00Z').getUTCDay() + 6) % 7 : null,
+      };
+    }).filter((r) => r.date).sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  },
+});
+
+dash.calc('active', {
+  title: 'Posts in view',
+  description: 'All posts narrowed to the period, format and content type picked at the top.',
+  inputs: ['all'],
+  fn: (all) => { const p = dash.params(); return all.filter((r) => inWindow(r, p, 0) && pick(r, p)); },
+});
+
+dash.calc('kpis', {
+  title: 'Headline figures',
+  description: 'Totals and rates for the posts in view, and for the same number of days before when a 30 or 90 day period is picked.',
+  inputs: ['all'],
+  fn: (all) => {
+    const p = dash.params();
+    const cur = agg(all.filter((r) => inWindow(r, p, 0) && pick(r, p)));
+    const hasPrev = p.range === '30' || p.range === '90';
+    const prev = hasPrev ? agg(all.filter((r) => inWindow(r, p, 1) && pick(r, p))) : null;
+    const out = { ...cur };
+    for (const k of ['posts', 'views', 'avg_views', 'er', 'follows_per_1k', 'retention_pct']) out['prev_' + k] = prev ? prev[k] : null;
+    return [out];
+  },
+});
+
+dash.calc('byType', {
+  title: 'By content type', description: 'Totals and rates for each content type among the posts in view.',
+  inputs: ['active'], fn: (active) => TYPES.map((t) => ({ type: t, ...agg(active.filter((r) => r.type === t)) })),
+});
+dash.calc('matrix', {
+  title: 'By type and format', description: 'Average views and engagement rate for each content type in each format.',
+  inputs: ['active'],
+  fn: (active) => TYPES.flatMap((t) => FORMATS.map((f) => ({ type: t, format: f, ...agg(active.filter((r) => r.type === t && r.format === f)) }))),
+});
+dash.calc('byDay', {
+  title: 'By weekday', description: 'Average views per post for each day of the week it went out.',
+  inputs: ['active'], fn: (active) => DAYS.map((d, i) => ({ weekday: d, ...agg(active.filter((r) => r.weekday === i)) })),
+});
+dash.calc('byHook', {
+  title: 'By hook style', description: 'Average views and engagement rate for each hook style logged.',
+  inputs: ['active'],
+  fn: (active) => Array.from(d3.group(active.filter((r) => r.hook), (r) => r.hook), ([hook, rows]) => ({ hook, ...agg(rows) }))
+    .sort((a, b) => b.avg_views - a.avg_views),
+});
+
+dash.calc('insights', {
+  title: 'What to make next', description: 'Plain-language findings comparing groups of at least 2 posts.',
+  inputs: ['active'],
+  fn: (active) => {
+    const K = (v) => v < 1000 ? d3.format(',.0f')(v) : d3.format('.3~s')(v);
+    const P = d3.format('.1%');
+    const all = agg(active);
+    const out = [];
+    if (active.length < 3) return out;
+    const grp = (key, list) => list.map((k) => ({ k, ...agg(active.filter((r) => r[key] === k)) })).filter((g) => g.posts >= 2);
+    const types = grp('type', TYPES);
+    const best = (arr, f) => arr.filter((g) => g[f] != null).sort((a, b) => b[f] - a[f])[0];
+    const reach = best(types, 'avg_views');
+    if (reach && types.length > 1) out.push(`${reach.k} is your reach engine: ${K(reach.avg_views)} views per post, ${d3.format('.1f')(reach.avg_views / all.avg_views)}× your overall average. Keep it in the weekly mix.`);
+    const fol = best(types, 'follows_per_1k');
+    if (fol && types.length > 1) out.push(`${fol.k} turns viewers into followers best: ${d3.format('.1f')(fol.follows_per_1k)} follows per 1,000 views${reach && fol.k !== reach.k ? `, versus ${d3.format('.1f')(reach.follows_per_1k)} for ${reach.k}. Reach and growth come from different posts, so plan for both` : ''}.`);
+    const sh = best(types, 'share_rate');
+    if (sh && types.length > 1) out.push(`${sh.k} gets shared most: ${P(sh.share_rate)} of viewers send it on. Shares are how new people find you.`);
+    const sv = best(types, 'save_rate');
+    if (sv && types.length > 1 && sv.k !== sh?.k) out.push(`${sv.k} gets saved most (${P(sv.save_rate)} of views). Saved posts keep getting shown, so turn the best ones into carousels.`);
+    const combos = TYPES.flatMap((t) => FORMATS.map((f) => ({ k: `${t} ${f.toLowerCase()}s`, ...agg(active.filter((r) => r.type === t && r.format === f)) }))).filter((g) => g.posts >= 2);
+    if (combos.length > 2) {
+      const s = combos.slice().sort((a, b) => b.avg_views - a.avg_views);
+      out.push(`Best combination so far: ${s[0].k}, averaging ${K(s[0].avg_views)} views. Weakest: ${s[s.length - 1].k} at ${K(s[s.length - 1].avg_views)}. Rethink or retire that one.`);
+    }
+    const reels = active.filter((r) => r.retention_pct != null);
+    const shortR = reels.filter((r) => r.duration_s <= 20), longR = reels.filter((r) => r.duration_s > 20);
+    if (shortR.length >= 2 && longR.length >= 2) {
+      const a = d3.mean(shortR, (r) => r.retention_pct), b = d3.mean(longR, (r) => r.retention_pct);
+      out.push(`Reels of 20 seconds or less hold ${d3.format('.0%')(a)} of the video on average, against ${d3.format('.0%')(b)} for longer ones. ${a > b + 0.05 ? 'Cut tighter.' : b > a + 0.05 ? 'Longer reels are holding up, so give ideas room.' : 'Length isn’t the problem; work on the hook.'}`);
+    }
+    const days = grp('weekday', [0, 1, 2, 3, 4, 5, 6]);
+    const bd = best(days, 'avg_views');
+    if (bd && days.length > 2) out.push(`${DAYS[bd.k]} posts average ${K(bd.avg_views)} views, your strongest day. Save your best idea of the week for it.`);
+    const hooks = grp('hook', Array.from(new Set(active.map((r) => r.hook).filter(Boolean))));
+    const bh = best(hooks, 'avg_views');
+    if (bh && hooks.length > 1) out.push(`“${bh.k}” hooks pull ${K(bh.avg_views)} views per post, the best of the hook styles you’ve logged.`);
+    return out.map((text, i) => ({ n: i + 1, text }));
+  },
+});
+}
+</script>
+
+<script>
+{
+const { TYPES } = window.CT;
+const K = (v) => v == null ? '—' : v < 1000 ? d3.format(',.0f')(v) : d3.format('.3~s')(v);
+const P = (v) => v == null ? '—' : d3.format('.1%')(v);
+const color = (t) => dash.colors[Math.max(0, TYPES.indexOf(t))];
+const sym = { Reel: d3.symbolCircle, Static: d3.symbolSquare, Carousel: d3.symbolDiamond };
+const fmtDate = d3.utcFormat('%b %-d, %Y');
+const parseDate = (s) => new Date(s + 'T00:00:00Z');
+const fmtBy = { posts: (v) => d3.format(',')(v), views: K, avg_views: K, er: P, share_rate: P, save_rate: P, follows_per_1k: (v) => v == null ? '—' : d3.format('.1f')(v), retention_pct: (v) => v == null ? '—' : d3.format('.0%')(v) };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const failed = (el, id) => { const s = dash.data(id); if (s.status === 'ok') return null; el.replaceChildren(); el.textContent = s.status === 'error' ? 'Couldn’t load this.' : '—'; return s; };
+window.CT.mk = mk;
+
+document.querySelectorAll('.ct .sw[data-type]').forEach((s) => { s.style.background = color(s.dataset.type); });
+
+dash.draw('lede', (el) => {
+  const k = dash.data('kpis'), ins = dash.data('insights');
+  if (k.status !== 'ok' || ins.status !== 'ok') { if (k.status !== 'loading') el.classList.remove('dash-skeleton'); el.textContent = k.status === 'error' ? 'Couldn’t load the posts.' : '—'; return; }
+  el.classList.remove('dash-skeleton');
+  const r = k.data[0];
+  if (!r.posts) { el.textContent = 'No posts match these filters yet. Add one with the button below, or widen the filters.'; return; }
+  el.textContent = `${d3.format(',')(r.posts)} posts, ${K(r.views)} views, ${P(r.er)} engagement. ` + (ins.data[0] ? ins.data[0].text : '');
+});
+
+dash.draw('window', (el) => {
+  const p = dash.params();
+  const parts = [{ all: 'all time', 30: 'the last 30 days', 90: 'the last 90 days' }[p.range] || 'all time'];
+  parts.push(p.format && p.format !== 'all' ? p.format.toLowerCase() + 's' : 'every format');
+  parts.push(p.type && p.type !== 'all' ? p.type : 'every content type');
+  el.textContent = parts.join(', ');
+});
+
+dash.draw('kv', (el) => {
+  if (failed(el, 'kpis')) return;
+  const r = dash.data('kpis').data[0];
+  el.textContent = fmtBy[el.dataset.k](r[el.dataset.k]);
+});
+dash.draw('kc', (el) => {
+  const s = dash.data('kpis'); el.className = 'chg';
+  if (s.status !== 'ok') { el.textContent = ''; return; }
+  const r = s.data[0], k = el.dataset.k, cur = r[k], prev = r['prev_' + k];
+  if (prev == null || cur == null) {
+    el.textContent = { posts: 'in view', views: 'across these posts', avg_views: 'per post', er: 'of views', follows_per_1k: r.follows ? d3.format(',')(r.follows) + ' follows in all' : 'no follows logged', retention_pct: 'avg watch ÷ reel length' }[k];
+    return;
+  }
+  const rate = ['er', 'retention_pct'].includes(k);
+  const d = rate ? (cur - prev) : (prev ? cur / prev - 1 : null);
+  if (d == null) { el.textContent = 'nothing in the period before'; return; }
+  el.textContent = (rate ? `${d >= 0 ? '+' : '−'}${d3.format('.1f')(Math.abs(d) * 100)} pts` : `${d >= 0 ? '+' : '−'}${d3.format('.0%')(Math.abs(d))}`) + ' vs the period before';
+  el.classList.add(Math.abs(d) < 0.005 ? 'flat' : d > 0 ? 'good' : 'bad');
+});
+
+dash.draw('timeline', (el) => {
+  if (failed(el, 'active')) return;
+  const rows = dash.data('active').data.slice().reverse();
+  el.replaceChildren();
+  if (!rows.length) { el.append(mk('p', 'empty', 'No posts match these filters.')); return; }
+  const W = el.clientWidth, H = Math.max(300, el.clientHeight), m = { t: 14, r: 14, b: 28, l: 44 };
+  const ext = d3.extent(rows, (r) => parseDate(r.date));
+  if (+ext[0] === +ext[1]) { ext[0] = d3.utcDay.offset(ext[0], -3); ext[1] = d3.utcDay.offset(ext[1], 3); }
+  const x = d3.scaleUtc().domain(ext).range([m.l + 8, W - m.r - 8]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.views) * 1.08 || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Views of each post over time, coloured by content type');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick text').attr('x', -6));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks((ext[1] - ext[0]) / 864e5 < 10 ? d3.utcDay.every(W < 520 ? 2 : 1) : (W < 520 ? 4 : 7)).tickFormat(d3.utcFormat('%b %-d')).tickSizeOuter(0));
+  const med = d3.median(rows, (r) => r.views);
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(med)).attr('y2', y(med)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 4');
+  svg.append('text').attr('x', W - m.r).attr('y', y(med) - 5).attr('text-anchor', 'end').text('median ' + K(med));
+  if (rows.length >= 5) {
+    const ma = rows.map((r, i) => ({ d: parseDate(r.date), v: d3.mean(rows.slice(Math.max(0, i - 4), i + 1), (q) => q.views) })).slice(4);
+    svg.append('path').datum(ma).attr('fill', 'none').style('stroke', 'var(--color-fg-muted)').attr('stroke-width', 1.5).attr('d', d3.line().x((d) => x(d.d)).y((d) => y(d.v)));
+  }
+  const tip = mk('div', 'tip'); tip.hidden = true; el.append(tip);
+  svg.append('g').selectAll('path').data(rows).join('path')
+    .attr('transform', (r) => `translate(${x(parseDate(r.date))},${y(r.views)})`)
+    .attr('d', (r) => d3.symbol(sym[r.format] || d3.symbolCircle, 80)())
+    .style('fill', (r) => color(r.type)).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5).style('cursor', 'pointer')
+    .on('pointerenter click', (ev, r) => {
+      tip.replaceChildren(mk('div', null, r.topic || '(no topic)'), ...(r.hook_line ? [mk('div', 'm', `“${r.hook_line}”`)] : []), mk('div', 'm', `${r.type} · ${r.format} · ${fmtDate(parseDate(r.date))}`), mk('div', null, `${K(r.views)} views · ${P(r.er)} engagement`), mk('div', 'm', `${d3.format(',')(r.shares)} shares · ${d3.format(',')(r.saves)} saves · ${d3.format(',')(r.follows)} follows`));
+      tip.hidden = false;
+      const px = x(parseDate(r.date)), py = y(r.views), tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.min(Math.max(0, px - tw / 2), W - tw) + 'px';
+      tip.style.top = (py - th - 12 < 0 ? py + 12 : py - th - 12) + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+dash.draw('insights', (el) => {
+  el.replaceChildren();
+  const s = dash.data('insights');
+  if (s.status !== 'ok') { el.append(mk('li', null, s.status === 'error' ? 'Couldn’t load this.' : '—')); return; }
+  if (!s.data.length) { el.append(mk('li', null, 'Log at least a few posts per content type and findings will show up here.')); return; }
+  s.data.forEach((r) => el.append(mk('li', null, r.text)));
+});
+
+dash.draw('mv', (el) => {
+  if (failed(el, 'matrix')) return;
+  const all = dash.data('matrix').data, r = all.find((d) => d.type === el.dataset.type && d.format === el.dataset.format);
+  const td = el.closest('td'), max = d3.max(all, (d) => d.avg_views || 0);
+  if (!r || !r.posts) { el.textContent = '—'; if (td) td.style.background = ''; return; }
+  el.textContent = K(r.avg_views);
+  if (td) td.style.background = `color-mix(in srgb, ${dash.colors[0]} ${Math.round(6 + 38 * (r.avg_views / max))}%, transparent)`;
+});
+dash.draw('ms', (el) => {
+  const s = dash.data('matrix'); if (s.status !== 'ok') { el.textContent = ''; return; }
+  const r = s.data.find((d) => d.type === el.dataset.type && d.format === el.dataset.format);
+  el.textContent = r && r.posts ? `${P(r.er)} eng · ${r.posts} post${r.posts > 1 ? 's' : ''}` : 'no posts';
+});
+
+const barDraw = (src, keyField) => (el) => {
+  const s = dash.data(src), m = el.dataset.m, isTrack = el.classList.contains('track');
+  if (s.status !== 'ok') { if (isTrack) el.replaceChildren(); else el.textContent = '—'; return; }
+  const r = s.data.find((d) => String(d[keyField]) === el.dataset.k);
+  const max = d3.max(s.data, (d) => d[m] || 0) || 1;
+  const v = r ? r[m] : null;
+  const row = el.closest('.brow');
+  if (row) row.classList.toggle('best', v != null && v === max);
+  if (isTrack) {
+    const sp = mk('span'); sp.style.width = (v ? 100 * v / max : 0) + '%';
+    sp.style.background = v != null && v === max ? (src === 'byType' ? color(el.dataset.k) : dash.colors[0]) : (src === 'byType' ? `color-mix(in srgb, ${color(el.dataset.k)} 45%, transparent)` : 'var(--cds-chart-muted)');
+    el.replaceChildren(sp);
+  } else el.textContent = r && r.posts ? fmtBy[m](v) : '—';
+};
+dash.draw('tbar', barDraw('byType', 'type'));
+dash.draw('tval', barDraw('byType', 'type'));
+dash.draw('dbar', barDraw('byDay', 'weekday'));
+dash.draw('dval', barDraw('byDay', 'weekday'));
+
+dash.draw('hooks', (el) => {
+  el.replaceChildren();
+  const s = dash.data('byHook');
+  if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Couldn’t load this.' : '—'; return; }
+  if (!s.data.length) { el.append(mk('p', 'empty', 'Pick a hook style when you log posts and they’ll be compared here.')); return; }
+  const max = d3.max(s.data, (d) => d.avg_views) || 1;
+  s.data.forEach((r, i) => {
+    const row = mk('div', 'brow' + (i === 0 ? ' best' : ''));
+    const tr = mk('div', 'track'), sp = mk('span'); sp.style.width = 100 * r.avg_views / max + '%'; if (i === 0) sp.style.background = dash.colors[0]; tr.append(sp);
+    const v = mk('b', null, K(r.avg_views)); v.dataset.source = 'byHook'; v.dataset.field = 'avg_views'; v.dataset.where = 'hook=' + encodeURIComponent(r.hook);
+    row.append(mk('span', null, `${r.hook} (${r.posts})`), tr, v); el.append(row);
+  });
+});
+
+dash.draw('retention', (el) => {
+  if (failed(el, 'active')) return;
+  const rows = dash.data('active').data.filter((r) => r.retention_pct != null);
+  el.replaceChildren();
+  if (rows.length < 2) { el.append(mk('p', 'empty', 'Log length and average watch time on a few reels to see this.')); return; }
+  const W = el.clientWidth, H = Math.max(260, el.clientHeight), m = { t: 12, r: 14, b: 40, l: 44 };
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.duration_s) * 1.05]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, Math.max(1, d3.max(rows, (r) => r.retention_pct))]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Retention against reel length for each reel');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick text').attr('x', -6));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 8).tickFormat((d) => d + 's').tickSizeOuter(0));
+  svg.append('text').attr('x', W - m.r).attr('y', H - 6).attr('text-anchor', 'end').text('reel length');
+  const tip = mk('div', 'tip'); tip.hidden = true; el.append(tip);
+  svg.append('g').selectAll('circle').data(rows).join('circle')
+    .attr('cx', (r) => x(r.duration_s)).attr('cy', (r) => y(r.retention_pct)).attr('r', (r) => 4 + Math.sqrt(r.views / d3.max(rows, (q) => q.views)) * 6)
+    .style('fill', (r) => color(r.type)).style('fill-opacity', 0.8).style('stroke', 'var(--color-panel)').style('cursor', 'pointer')
+    .on('pointerenter click', (ev, r) => {
+      tip.replaceChildren(mk('div', null, r.topic || '(no topic)'), mk('div', 'm', `${r.type} · ${r.duration_s}s · ${fmtDate(parseDate(r.date))}`), mk('div', null, `${d3.format('.0%')(r.retention_pct)} watched · ${K(r.views)} views`));
+      tip.hidden = false;
+      const px = x(r.duration_s), py = y(r.retention_pct), tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.min(Math.max(0, px - tw / 2), W - tw) + 'px';
+      tip.style.top = (py - th - 12 < 0 ? py + 12 : py - th - 12) + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+dash.draw('top', (el) => {
+  el.replaceChildren();
+  const s = dash.data('active');
+  if (s.status !== 'ok') { el.append(mk('li', null, s.status === 'error' ? 'Couldn’t load this.' : '—')); return; }
+  const rows = s.data.slice().sort((a, b) => b.views - a.views).slice(0, 5);
+  if (!rows.length) { el.append(mk('li', null, 'No posts match these filters.')); return; }
+  rows.forEach((r, i) => {
+    const li = mk('li'), mid = mk('div');
+    const dot = mk('i', 'sw'); dot.style.background = color(r.type); dot.style.marginRight = '6px';
+    const t = mk('div', 't'); t.append(dot, document.createTextNode(r.topic || '(no topic)'));
+    mid.append(t);
+    if (r.hook_line) mid.append(mk('div', 'hk', `“${r.hook_line}”`));
+    mid.append(mk('div', 'm', `${r.type} · ${r.format} · ${fmtDate(parseDate(r.date))}${r.hook ? ' · ' + r.hook : ''}`));
+    const v = mk('div', 'v'), vb = mk('b', null, K(r.views) + ' views');
+    vb.dataset.source = 'active'; vb.dataset.field = 'views'; vb.dataset.where = 'id=' + encodeURIComponent(r.id);
+    v.append(vb, mk('div', 'm', `${P(r.er)} eng · ${P(r.share_rate)} shared`));
+    li.append(mk('span', 'rk', String(i + 1)), mid, v); el.append(li);
+  });
+});
+
+dash.draw('log', (el) => {
+  el.replaceChildren();
+  const s = dash.data('active');
+  const msg = (t) => { const tr = mk('tr'), td = mk('td', null, t); td.colSpan = 18; tr.append(td); el.append(tr); };
+  if (s.status !== 'ok') { msg(s.status === 'error' ? 'Couldn’t load the posts.' : '—'); return; }
+  if (!s.data.length) { msg('No posts match these filters. Use “Add a post” to log one.'); return; }
+  const n = (v) => v == null ? '' : d3.format(',')(v);
+  s.data.forEach((r) => {
+    const tr = mk('tr'); tr.dataset.key = r.id;
+    const typeCell = mk('td'), pill = mk('span', 'pill'), dot = mk('i', 'sw'); dot.style.background = color(r.type); pill.append(dot, document.createTextNode(r.type)); typeCell.append(pill);
+    const linkCell = mk('td');
+    if (/^https?:\/\//i.test(r.script_link)) { const a = mk('a', null, 'Open'); a.href = r.script_link; a.target = '_blank'; a.rel = 'noopener'; linkCell.append(a); }
+    const act = mk('td');
+    if (!r.sample && window.CT.sheetUrl) { const a = mk('a', null, 'Open'); a.href = window.CT.sheetUrl(r.id); a.target = '_blank'; a.rel = 'noopener'; act.append(a); }
+    else act.append(mk('span', 'm', r.sample ? 'sample' : ''));
+    const topic = mk('td', 'topic', r.topic); if (r.notes) topic.title = r.notes;
+    tr.append(mk('td', null, r.date), mk('td', null, r.format), typeCell, topic, mk('td', 'topic', r.hook_line), mk('td', null, r.hook),
+      mk('td', 'n', r.duration_s == null ? '' : r.duration_s + 's'), mk('td', 'n', n(r.views)), mk('td', 'n', n(r.likes)), mk('td', 'n', n(r.comments)),
+      mk('td', 'n', n(r.shares)), mk('td', 'n', n(r.saves)), mk('td', 'n', n(r.follows)), mk('td', 'n', r.retention_s == null ? '' : String(r.retention_s)),
+      mk('td', 'n', r.retention_pct == null ? '' : d3.format('.0%')(r.retention_pct)), mk('td', 'n', P(r.er)), linkCell, act);
+    el.append(tr);
+  });
+});
+}
+</script>
+<script>
+{
+const cfg = window.TRACKER_CONFIG || {};
+const $ = (id) => document.getElementById(id);
+const COLS = ['date', 'time', 'format', 'type', 'topic', 'hook_line', 'hook', 'audio', 'script_link', 'duration_s', 'views', 'likes', 'comments', 'shares', 'saves', 'follows', 'retention_s', 'notes'];
+const NUM = ['duration_s', 'views', 'likes', 'comments', 'shares', 'saves', 'follows', 'retention_s'];
+const pad = (n) => String(n).padStart(2, '0');
+const isoDate = (v) => {
+  v = String(v || '').trim(); if (!v) return '';
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+  if (m) { const dmy = (cfg.dateOrder || 'DMY') === 'DMY'; const d = dmy ? m[1] : m[2], mo = dmy ? m[2] : m[1]; return `${m[3]}-${pad(mo)}-${pad(d)}`; }
+  const t = Date.parse(v); return isNaN(t) ? '' : new Date(t).toISOString().slice(0, 10);
+};
+const norm = (rows) => rows.map((r, i) => {
+  const o = {};
+  // Accept headers in any case/spacing: "Hook Line" -> hook_line
+  for (const [k, v] of Object.entries(r)) o[k.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')] = v;
+  const row = { id: 'row-' + (i + 2) };
+  for (const c of COLS) { let v = o[c] ?? ''; v = String(v).trim(); row[c] = NUM.includes(c) ? (v === '' ? null : v.replace(/[,\s]/g, '')) : v; }
+  row.date = isoDate(row.date);
+  const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s;
+  row.format = cap(row.format);
+  const t = row.type.toLowerCase(); row.type = t.startsWith('hum') ? 'Humor' : t.startsWith('off') || t.includes('vlog') ? 'Office vlog' : t.startsWith('edu') ? 'Educational' : row.type;
+  return row;
+}).filter((r) => r.date && r.views != null);
+
+window.CT.sheetUrl = cfg.sheetEditUrl ? (id) => cfg.sheetEditUrl.split('#')[0] + '#gid=' + (cfg.sheetGid || 0) + '&range=A' + id.replace('row-', '') : null;
+const link = $('open-sheet');
+if (link) { if (cfg.sheetEditUrl) link.href = cfg.sheetEditUrl; else link.hidden = true; }
+document.querySelectorAll('.ct .sw[data-type]').forEach((s) => { s.style.background = dash.colors[['Humor', 'Office vlog', 'Educational'].indexOf(s.dataset.type)]; });
+
+[['f-range', 'range'], ['f-format', 'format'], ['f-type', 'type']].forEach(([id, k]) => {
+  const sel = $(id); if (sel) sel.onchange = () => dash.setParams({ [k]: sel.value });
+});
+
+async function load() {
+  const sample = await d3.csv('sample_posts.csv').catch(() => []);
+  let posts = [], failed = false;
+  if (cfg.sheetCsvUrl) {
+    try { posts = norm(await d3.csv(cfg.sheetCsvUrl + (cfg.sheetCsvUrl.includes('?') ? '&' : '?') + 't=' + Date.now())); }
+    catch (e) { failed = true; console.error(e); }
+  }
+  $('sample-note').hidden = failed || posts.length > 0;
+  $('error-note').hidden = !failed;
+  $('updated').textContent = posts.length ? `Read ${posts.length} posts from the sheet at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
+  dash.load(posts, sample, 'ok');
+}
+$('refresh')?.addEventListener('click', load);
+let raf = 0, lastW = 0;
+new ResizeObserver((es) => { const w = es[0].contentRect.width; if (Math.abs(w - lastW) < 2) return; lastW = w; cancelAnimationFrame(raf); raf = requestAnimationFrame(dash.render); }).observe(document.querySelector('.ct'));
+dash.render();
+load();
+}
+</script>
+
+</main>
+</body>
+</html>
