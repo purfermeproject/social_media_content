@@ -4,5 +4,8 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "docs",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "destination": "/planner/", "permanent": false }
+  ]
 }
