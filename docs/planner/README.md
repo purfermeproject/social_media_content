@@ -1,7 +1,7 @@
 # Reels Planner (website)
 
-Address once GitHub Pages is on:
-**https://purfermeproject.github.io/social_media_content/planner/**
+Hosted on Vercel at `https://<your-vercel-domain>/planner`
+(GitHub Pages also works, see step 4).
 
 Plans reels by week across four pillars (Informative, Humor, Office vlog,
 Product), tracks key moments (sales, holidays, social media days), and shows
@@ -45,7 +45,13 @@ window.PLANNER_CONFIG = {
 
 Commit. The site picks it up in a minute or two.
 
-## 4. Turn on GitHub Pages (one time)
+## 4. Host it
+
+**Vercel (current):** import the repo, keep the defaults (`vercel.json` at the repo
+root serves the `docs` folder with no build step). Production branch: `main`.
+Every push to `main` redeploys.
+
+**GitHub Pages (alternative):**
 
 Repo **Settings > Pages > Build and deployment**: Source **Deploy from a branch**,
 branch `claude/dreamy-maxwell-izo9zr` (or `main` after merging), folder **/docs** > Save.
