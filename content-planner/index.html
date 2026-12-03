@@ -206,7 +206,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}l
   <label>Name<input id="e_name" required maxlength="80" placeholder="e.g. Our 5th anniversary"></label>
   <div class="fr">
     <label>Date<input id="e_date" type="date" required></label>
-    <label>Kind<select id="e_kind"><option>Sale</option><option>Holiday</option><option>Awareness day</option><option>Social trend</option><option>Our own</option></select></label>
+    <label>Kind<select id="e_kind"><option>Sale</option><option>Holiday</option><option>Awareness day</option><option>Social trend</option><option>Season</option><option>Pop culture</option><option>Our own</option></select></label>
     <label>Start planning (weeks before)<input id="e_lead" type="number" min="0" max="12" step="1" value="3"></label>
   </div>
   <label>Reel angle<textarea id="e_angle" rows="2" maxlength="300" placeholder="What could we post for it?"></textarea></label>
@@ -231,7 +231,7 @@ const pc=id=>(P.find(p=>p.id===id)||{c:'var(--mute)'}).c;
 const today=iso(new Date());const thisMon=mon(new Date());
 let events=[],showPast=false,editingE=null,pieces=[],mix={info:1,humor:1,vlog:1,product:1},off=0,fP='all',fS='open',db=null,canWrite=true,editing=null;
 
-const KIND_PILLAR={Sale:'product','Awareness day':'info','Social trend':'humor',Holiday:'vlog','Our own':'vlog'};
+const KIND_PILLAR={Sale:'product','Awareness day':'info','Social trend':'humor',Holiday:'vlog','Our own':'vlog',Season:'product','Pop culture':'humor'};
 function mState(e){const n=pieces.filter(x=>x.event===e.id).length;const by=iso(addD(new Date(e.date+'T12:00'),-7*(+e.lead||0)));const r=n+' reel'+(n>1?'s':'');
   if(e.date<today)return{k:n?'ok':'urg',t:n?'Covered · '+r:'Missed',n,by};
   if(n)return{k:'ok',t:r+' planned',n,by};
