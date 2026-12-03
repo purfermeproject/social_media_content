@@ -1,0 +1,298 @@
+<title>Reels Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a team's production board
+   IDEA a TV station's broadcast runway: weeks across, pillars down, every slot filled or flagged
+   PICTURE the 4-week runway grid, cells coloured by how ready each reel is
+   COLOUR white, ink #0b0b10, signal green #00a862 for "ready", four pillar hues as dots
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT laptop: title + runway figures on top, runway full width, then pipeline / mix, results, guide; phone: stacked, runway scrolls sideways inside its box */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0d10);--ink:light-dark(#0b0b10,#eef0f3);--mute:light-dark(#5d616b,#a2a7b1);--line:light-dark(#e3e5e9,#262931);--panel:light-dark(#f6f7f8,#15171c);--go:light-dark(#00a862,#2fcf87);--goink:light-dark(#ffffff,#04140c);--mist:light-dark(#e3f7ec,#0e2a1d);--mid:light-dark(#c8eedb,#16432e);--gap:light-dark(#c9342e,#ff7a72);--i:#2f6bff;--h:#e0a100;--v:#00a862;--p:#d4407e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:700;margin-bottom:6px}
+.sub{color:var(--mute);margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(4,max-content);gap:0 28px}
+.fg b{display:block;font:700 clamp(26px,3.2vw,40px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.fg span{font-size:13px;color:var(--mute)}
+.fg.hero b{color:var(--go)}.fg.warn b{color:var(--gap)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 12px}
+.bar .grow{flex:1}
+button,.btn{font:500 15px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.run{display:grid;grid-template-columns:130px repeat(4,minmax(170px,1fr));gap:6px;min-width:820px}
+.run .wh{font:600 14px Inter;padding:4px 2px}.run .wh small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.run .wh.now{color:var(--go)}
+.pl{font:600 14px Inter;display:flex;align-items:flex-start;gap:8px;padding-top:10px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px}
+.cellcol{display:grid;gap:6px;align-content:start}
+.slot{text-align:left;display:block;width:100%;min-height:64px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:inherit;font-size:14px;line-height:1.3}
+.slot .st{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+.slot.s1{background:var(--panel)}
+.slot.s2{background:var(--mist);border-color:var(--mid)}
+.slot.s3{background:var(--go);color:var(--goink);border-color:var(--go)}.slot.s3 .st{color:var(--goink);opacity:.85}
+.slot.s4{background:var(--ink);color:var(--bg);border-color:var(--ink)}.slot.s4 .st{color:var(--bg);opacity:.75}
+.slot.gap{background:transparent;border:1.5px dashed var(--gap);color:var(--gap);font-weight:500}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{min-height:34px;padding:4px 12px;border-radius:99px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.rowlink{cursor:pointer}tr.rowlink:hover td{background:var(--panel)}
+.nw{white-space:nowrap}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+select,input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+td select{width:auto;font-size:14px;padding:4px 6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.mix{display:grid;gap:10px;margin-top:10px}
+.mixrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.step{display:flex;align-items:center;gap:6px}.step button{min-height:36px;width:36px;padding:0}.step b{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);padding:20px 0}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0 20px}
+.find div{border-top:3px solid var(--go);padding-top:8px}
+.find b{display:block;font:700 18px "Space Grotesk",sans-serif}
+.cellbar{display:grid;gap:3px}.cellbar i{display:block;height:6px;border-radius:3px;background:var(--line)}.cellbar i span{display:block;height:100%;border-radius:3px;background:var(--mute)}
+.best{font-weight:700}.best .cellbar i span{background:var(--go)}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px 32px;margin-top:16px}
+.guide h3{font:700 18px "Space Grotesk",sans-serif;margin:0 0 4px}
+.guide p{margin:0 0 6px;font-size:15px}
+.guide .ok{font-size:14px;color:var(--go);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+form.ed{padding:20px;display:grid;gap:12px}
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}legend{font-size:14px;font-weight:600;padding:0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.acts .del{margin-right:auto;color:var(--gap)}
+.toast{font-size:14px;color:var(--mute);min-height:20px}
+@media(max-width:860px){.top{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,max-content);gap:14px 28px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Reels Planner</h1>
+      <p class="sub" id="headline">Plan four pillars a week and keep three weeks of finished reels ready to post.</p>
+    </div>
+    <div class="figs">
+      <div class="fg hero"><b id="kWeeks">–</b><span>weeks ready (goal 3)</span></div>
+      <div class="fg"><b id="kReady">–</b><span>reels ready to post</span></div>
+      <div class="fg"><b id="kProd">–</b><span>in production</span></div>
+      <div class="fg warn"><b id="kGaps">–</b><span>empty slots, next 3 wks</span></div>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="prev" aria-label="Earlier weeks">←</button><button id="today">This week</button><button id="next" aria-label="Later weeks">→</button>
+    <span class="grow"></span>
+    <div class="legend"><span><i style="border:1.5px dashed var(--gap)"></i>Empty slot</span><span><i style="background:var(--panel)"></i>Idea</span><span><i style="background:var(--mist)"></i>Scripted / shot</span><span><i style="background:var(--go)"></i>Edited / scheduled</span><span><i style="background:var(--ink)"></i>Posted</span></div>
+    <button class="pri" id="addBtn">+ New reel</button>
+  </div>
+  <div class="scroll"><div class="run" id="run"></div></div>
+  <p class="toast" id="status">Loading…</p>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap grid2">
+  <div>
+    <h2>Pipeline</h2>
+    <p class="muted">Every reel, from idea to posted. Change a status here or click a row to edit it.</p>
+    <div class="chips" id="pFilter"></div>
+    <div class="chips" id="sFilter"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Post date</th><th>Reel</th><th>Pillar</th><th>Status</th><th>Owner</th></tr></thead><tbody id="list"></tbody></table></div>
+  </div>
+  <aside>
+    <div class="panel">
+      <h2>Weekly mix</h2>
+      <p class="muted">Reels per pillar per week. Sets the slots in the runway and the 3-week goal.</p>
+      <div class="mix" id="mix"></div>
+      <p class="muted" id="mixTotal" style="margin:12px 0 0"></p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Stages</h2>
+      <div id="stages" class="mix"></div>
+    </div>
+  </aside>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>What's working</h2>
+  <p class="muted">From posted reels with numbers filled in. Log them about 7 days after posting so reels compare fairly. Medians, so one viral reel doesn't skew a pillar.</p>
+  <div id="work"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The numbers to watch</h2>
+  <p class="muted">Ranked by how much they tell you. Targets are rough industry rules of thumb, not guarantees; after about 20 reels, compare against your own medians instead.</p>
+  <div class="guide">
+    <div><h3>1. Skip rate / 3-second hold</h3><p>Share of viewers who scroll past in the first 3 seconds. This tells you if the hook works. Fix it with a stronger first frame and first line, not a better ending.</p><p class="ok">Aim: skip rate under about 50%</p></div>
+    <div><h3>2. Watch % (avg watch ÷ length)</h3><p>How much of the reel people actually watch. Instagram pushes reels that hold attention. Cut dead seconds and keep reels short until this is high.</p><p class="ok">Aim: 50%+, 70%+ is strong for reels under 15s</p></div>
+    <div><h3>3. Shares (sends) per 1,000 views</h3><p>The strongest reach signal: people sending it to a friend. Humor and relatable office content usually win here.</p><p class="ok">Aim: about 10+ (1%)</p></div>
+    <div><h3>4. Saves per 1,000 views</h3><p>"I'll need this later." The value signal. Informative and product how-tos should lead here.</p><p class="ok">Aim: about 10+ (1%)</p></div>
+    <div><h3>5. Follows per 1,000 views</h3><p>Did the reel turn strangers into followers? The best single measure of whether content builds the account.</p><p class="ok">Aim: 2–5 typical, 5+ strong</p></div>
+    <div><h3>6. Non-follower reach %</h3><p>Share of views from people who don't follow you yet. High means Instagram is showing the reel to new people.</p><p class="ok">Aim: 50%+ on reels</p></div>
+    <div><h3>7. Consistency</h3><p>Posting the planned mix every week matters more than any single reel. Keep the runway above 3 weeks so a busy week never breaks the streak.</p><p class="ok">Aim: weekly mix hit, 3+ weeks ready</p></div>
+    <div><h3>Don't steer by</h3><p>Likes alone, total follower count week to week, or one viral reel. Compare pillars and hooks across several reels before changing the plan.</p></div>
+  </div>
+</div></section>
+
+<dialog id="dlg"><form class="ed" id="ed" method="dialog">
+  <h2 id="dlgT">New reel</h2>
+  <label>Working title<input id="f_title" required maxlength="120"></label>
+  <div class="fr">
+    <label>Pillar<select id="f_pillar"></select></label>
+    <label>Status<select id="f_status"></select></label>
+    <label>Post date<input id="f_date" type="date"></label>
+    <label>Format<select id="f_format"><option>Reel</option><option>Carousel</option><option>Static</option><option>Story</option></select></label>
+  </div>
+  <div class="fr">
+    <label>Owner<input id="f_owner" maxlength="60"></label>
+    <label>Hook style<select id="f_hookStyle"><option></option><option>Question</option><option>Bold claim</option><option>Relatable POV</option><option>Trend audio</option><option>Behind the scenes</option><option>List / numbers</option><option>Story</option><option>Demo</option></select></label>
+  </div>
+  <label>Hook (first line / first 3 seconds)<input id="f_hook" maxlength="200"></label>
+  <label>Script or brief link<input id="f_script" type="url" placeholder="https://"></label>
+  <label>Notes<textarea id="f_notes" rows="2" maxlength="1000"></textarea></label>
+  <fieldset><legend>Results (fill in about 7 days after posting)</legend>
+    <div class="fr" id="mfields"></div>
+  </fieldset>
+  <p class="toast" id="dlgMsg"></p>
+  <div class="acts"><button type="button" class="del" id="delBtn">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="pri" id="saveBtn">Save</button></div>
+</form></dialog>
+
+<script>
+{
+const P=[{id:'info',n:'Informative',c:'var(--i)'},{id:'humor',n:'Humor',c:'var(--h)'},{id:'vlog',n:'Office vlog',c:'var(--v)'},{id:'product',n:'Product',c:'var(--p)'}];
+const S=['Idea','Scripted','Shot','Edited','Scheduled','Posted'];
+const lvl=s=>({Idea:1,Scripted:2,Shot:2,Edited:3,Scheduled:3,Posted:4})[s]||1;
+const M=[['views','Views'],['watch','Avg watch (s)'],['len','Length (s)'],['skip','Skip rate %'],['likes','Likes'],['comments','Comments'],['shares','Shares'],['saves','Saves'],['follows','Follows'],['nonfol','Non-follower %']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const $=id=>document.getElementById(id);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmtD=s=>{if(!s)return '';const d=new Date(s+'T12:00');return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
+const pn=id=>(P.find(p=>p.id===id)||{n:id}).n;
+const pc=id=>(P.find(p=>p.id===id)||{c:'var(--mute)'}).c;
+const today=iso(new Date());const thisMon=mon(new Date());
+let pieces=[],mix={info:1,humor:1,vlog:1,product:1},off=0,fP='all',fS='open',db=null,canWrite=true,editing=null;
+
+function weekOf(s){return Math.round((mon(new Date(s+'T12:00'))-thisMon)/6048e5)}
+function stats(){
+  const wk=P.reduce((a,p)=>a+(mix[p.id]||0),0)||1;
+  const ready=pieces.filter(x=>lvl(x.status)===3&&(!x.date||x.date>=today)).length;
+  const prod=pieces.filter(x=>lvl(x.status)===2).length;
+  let gaps=0;for(let w=1;w<=3;w++)for(const p of P){const n=pieces.filter(x=>x.pillar===p.id&&x.date&&weekOf(x.date)===w).length;gaps+=Math.max(0,(mix[p.id]||0)-n)}
+  const weeks=ready/wk;
+  $('kWeeks').textContent=weeks.toFixed(1);$('kReady').textContent=ready;$('kProd').textContent=prod;$('kGaps').textContent=gaps;
+  $('headline').textContent=pieces.length?(weeks>=3?`You have ${weeks.toFixed(1)} weeks of finished reels in hand. The runway is safe.`:`${weeks.toFixed(1)} of 3 weeks ready. Finish ${Math.max(0,Math.ceil(3*wk-ready))} more reels to reach the 3-week buffer.`):'Plan four pillars a week and keep three weeks of finished reels ready to post.';
+}
+function renderRun(){
+  const weeks=[0,1,2,3].map(i=>off+i);
+  let h='<div></div>'+weeks.map(w=>{const a=addD(thisMon,w*7),b=addD(a,6);const lab=w===0?'This week':w===1?'Next week':w>0?`In ${w} weeks`:`${-w} wk${w<-1?'s':''} ago`;return `<div class="wh${w===0?' now':''}">${lab}<small>${a.toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${b.toLocaleDateString(undefined,{day:'numeric',month:'short'})}</small></div>`}).join('');
+  for(const p of P){
+    h+=`<div class="pl"><span class="dot" style="background:${p.c}"></span><span>${p.n}<br><span class="muted">${mix[p.id]||0}/wk</span></span></div>`;
+    for(const w of weeks){
+      const its=pieces.filter(x=>x.pillar===p.id&&x.date&&weekOf(x.date)===w).sort((a,b)=>a.date.localeCompare(b.date));
+      let c=its.map(x=>`<button class="slot s${lvl(x.status)}" data-id="${esc(x.id)}">${esc(x.title)}<span class="st">${esc(x.status)} · ${esc(fmtD(x.date))}</span></button>`).join('');
+      const miss=Math.max(0,(mix[p.id]||0)-its.length);
+      for(let i=0;i<miss;i++)c+=w<0?`<div class="slot gap" style="opacity:.5">Missed</div>`:`<button class="slot gap" data-new="${p.id}" data-w="${w}">+ Empty slot<span class="st" style="color:inherit">Plan a ${esc(p.n.toLowerCase())} reel</span></button>`;
+      h+=`<div class="cellcol">${c}</div>`;
+    }
+  }
+  $('run').innerHTML=h;
+}
+function renderList(){
+  $('pFilter').innerHTML=[{id:'all',n:'All pillars'},...P].map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${fP===p.id}">${p.c?`<span class="dot" style="background:${p.c};display:inline-block;margin:0 6px 0 0;vertical-align:0"></span>`:''}${p.n}</button>`).join('');
+  $('sFilter').innerHTML=[['open','Not posted'],['undated','No date yet'],['Posted','Posted'],['all','All']].map(([k,n])=>`<button class="chip" data-sf="${k}" aria-pressed="${fS===k}">${n}</button>`).join('');
+  let r=pieces.filter(x=>(fP==='all'||x.pillar===fP)&&(fS==='all'||(fS==='open'?x.status!=='Posted':fS==='undated'?!x.date:x.status===fS)));
+  r.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')*(fS==='Posted'?-1:1));
+  $('list').innerHTML=r.length?r.map(x=>`<tr class="rowlink" data-id="${esc(x.id)}"><td data-l="Post date" class="nw">${esc(fmtD(x.date))||'<span class="muted">Not set</span>'}</td><td data-l="Reel">${esc(x.title)}</td><td data-l="Pillar" class="nw"><span class="dot" style="background:${pc(x.pillar)};display:inline-block;margin-right:6px;vertical-align:0"></span>${esc(pn(x.pillar))}</td><td data-l="Status"><select data-st="${esc(x.id)}" aria-label="Status" ${canWrite?'':'disabled'}>${S.map(s=>`<option${s===x.status?' selected':''}>${s}</option>`).join('')}</select></td><td data-l="Owner">${esc(x.owner)}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${pieces.length?'Nothing matches these filters.':'No reels yet. Add your first idea with "+ New reel".'}</td></tr>`;
+}
+function renderSide(){
+  $('mix').innerHTML=P.map(p=>`<div class="mixrow"><span><span class="dot" style="background:${p.c};display:inline-block;margin-right:8px;vertical-align:0"></span>${p.n}</span><span class="step"><button data-mx="${p.id}" data-d="-1" aria-label="Fewer ${p.n}" ${canWrite?'':'disabled'}>−</button><b>${mix[p.id]||0}</b><button data-mx="${p.id}" data-d="1" aria-label="More ${p.n}" ${canWrite?'':'disabled'}>+</button></span></div>`).join('');
+  const wk=P.reduce((a,p)=>a+(mix[p.id]||0),0);
+  $('mixTotal').textContent=`${wk} reels a week · ${wk*3} finished reels for a 3-week buffer`;
+  const mx=Math.max(1,...S.map(s=>pieces.filter(x=>x.status===s).length));
+  $('stages').innerHTML=S.map(s=>{const n=pieces.filter(x=>x.status===s).length;return `<div class="mixrow"><span>${s}<span class="cellbar" style="margin-top:4px"><i><span style="width:${n/mx*100}%;background:${['','var(--mute)','var(--mid)','var(--go)','var(--ink)'][lvl(s)]}"></span></i></span></span><b class="num">${n}</b></div>`}).join('');
+}
+const med=a=>{a=a.filter(v=>isFinite(v)).sort((x,y)=>x-y);if(!a.length)return NaN;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+function renderWork(){
+  const done=pieces.filter(x=>x.status==='Posted'&&x.m&&+x.m.views>0);
+  if(done.length<1){$('work').innerHTML='<p class="empty">No results yet. When a reel is posted, open it and fill in its numbers from Instagram insights; this section then compares your pillars.</p>';return}
+  const v=(x,k)=>x.m[k]===''||x.m[k]==null?NaN:+x.m[k];
+  const cols=[['Reels',a=>a.length,n=>n,1],['Median views',a=>med(a.map(x=>v(x,'views'))),n=>Math.round(n).toLocaleString(),1],['Watch %',a=>med(a.map(x=>v(x,'watch')/v(x,'len')*100)),n=>n.toFixed(0)+'%',1],['Skip rate',a=>med(a.map(x=>v(x,'skip'))),n=>n.toFixed(0)+'%',-1],['Shares /1k',a=>med(a.map(x=>v(x,'shares')/v(x,'views')*1e3)),n=>n.toFixed(1),1],['Saves /1k',a=>med(a.map(x=>v(x,'saves')/v(x,'views')*1e3)),n=>n.toFixed(1),1],['Follows /1k',a=>med(a.map(x=>v(x,'follows')/v(x,'views')*1e3)),n=>n.toFixed(1),1],['Non-follower',a=>med(a.map(x=>v(x,'nonfol'))),n=>n.toFixed(0)+'%',1]];
+  const rows=P.map(p=>{const a=done.filter(x=>x.pillar===p.id);return {p,vals:cols.map(c=>a.length?c[1](a):NaN)}});
+  const best=cols.map((c,i)=>{const vs=rows.map(r=>r.vals[i]).filter(isFinite);if(!vs.length||i===0)return NaN;return c[3]>0?Math.max(...vs):Math.min(...vs)});
+  const maxs=cols.map((c,i)=>Math.max(...rows.map(r=>r.vals[i]).filter(isFinite),0));
+  const lead=(i,txt)=>{const r=rows.find(r=>r.vals[i]===best[i]&&isFinite(best[i]));return r?`<div><span class="muted">${txt}</span><b>${r.p.n}</b><span class="muted">${cols[i][0]}: ${cols[i][2](best[i])}</span></div>`:''};
+  let h=`<div class="find">${lead(1,'Biggest reach')}${lead(4,'Most shared')}${lead(5,'Most saved')}${lead(6,'Best at winning followers')}</div>`;
+  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Pillar</th>${cols.map(c=>`<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>`+rows.map(r=>`<tr><td data-l="Pillar" class="nw"><span class="dot" style="background:${r.p.c};display:inline-block;margin-right:6px;vertical-align:0"></span>${r.p.n}</td>${r.vals.map((n,i)=>`<td data-l="${cols[i][0]}" class="num${i&&n===best[i]?' best':''}">${isFinite(n)?`<span class="cellbar">${cols[i][2](n)}${i?`<i><span style="width:${maxs[i]?n/maxs[i]*100:0}%"></span></i>`:''}</span>`:'<span class="muted">–</span>'}</td>`).join('')}</tr>`).join('')+`</tbody></table></div>`;
+  const sc=x=>(v(x,'shares')+v(x,'saves'))/v(x,'views')*1e3;
+  const top=done.filter(x=>isFinite(sc(x))).sort((a,b)=>sc(b)-sc(a)).slice(0,5);
+  if(top.length)h+=`<h3 style="font:700 18px 'Space Grotesk';margin:26px 0 6px">Top reels by shares + saves per 1k views</h3><div class="scroll"><table class="stack"><thead><tr><th>Reel</th><th>Pillar</th><th>Hook</th><th class="num">Views</th><th class="num">Shares+saves /1k</th></tr></thead><tbody>${top.map(x=>`<tr class="rowlink" data-id="${esc(x.id)}"><td data-l="Reel">${esc(x.title)}</td><td data-l="Pillar" class="nw">${esc(pn(x.pillar))}</td><td data-l="Hook">${esc(x.hookStyle||'')}</td><td data-l="Views" class="num">${(+x.m.views).toLocaleString()}</td><td data-l="Shares+saves /1k" class="num">${sc(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('work').innerHTML=h;
+}
+function render(){stats();renderRun();renderList();renderSide();renderWork()}
+
+$('f_pillar').innerHTML=P.map(p=>`<option value="${p.id}">${p.n}</option>`).join('');
+$('f_status').innerHTML=S.map(s=>`<option>${s}</option>`).join('');
+$('mfields').innerHTML=M.map(([k,n])=>`<label>${n}<input id="m_${k}" type="number" min="0" step="any" inputmode="decimal"></label>`).join('');
+const F=['title','pillar','status','date','format','owner','hookStyle','hook','script','notes'];
+function openEd(x,preset){
+  editing=x?x.id:null;$('dlgT').textContent=x?'Edit reel':'New reel';$('dlgMsg').textContent='';$('delBtn').hidden=!x;
+  const d=x||Object.assign({title:'',pillar:'info',status:'Idea',date:'',format:'Reel',owner:'',hookStyle:'',hook:'',script:'',notes:''},preset);
+  F.forEach(k=>$('f_'+k).value=d[k]||(k==='format'?'Reel':''));
+  M.forEach(([k])=>$('m_'+k).value=x&&x.m&&x.m[k]!=null?x.m[k]:'');
+  $('saveBtn').disabled=!canWrite;$('dlg').showModal();
+}
+$('ed').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db||!canWrite)return;
+  const o={};F.forEach(k=>o[k]=$('f_'+k).value.trim());
+  if(o.script&&!/^https:\/\//.test(o.script)){$('dlgMsg').textContent='Script link must start with https://';return}
+  o.m={};M.forEach(([k])=>{const v=$('m_'+k).value;o.m[k]=v===''?null:+v});
+  o.updated=Date.now();
+  $('saveBtn').disabled=true;$('dlgMsg').textContent='Saving…';
+  try{const ref=editing?db.collection('pieces').doc(editing):db.collection('pieces').doc();if(!editing)o.created=Date.now();else o.created=(pieces.find(x=>x.id===editing)||{}).created||Date.now();await ref.set(o);$('dlg').close()}
+  catch(err){$('dlgMsg').textContent=err&&err.code==='invalid_argument'?'You have view-only access, so changes can\'t be saved.':'Could not save. Try again.';if(err&&err.code==='invalid_argument'){canWrite=false;render()}}
+  finally{$('saveBtn').disabled=!canWrite}
+});
+let delArm=false;
+$('delBtn').onclick=async()=>{if(!delArm){delArm=true;$('delBtn').textContent='Click again to delete';setTimeout(()=>{delArm=false;$('delBtn').textContent='Delete'},3000);return}
+  delArm=false;$('delBtn').textContent='Delete';try{await db.collection('pieces').doc(editing).delete();$('dlg').close()}catch(e){$('dlgMsg').textContent='Could not delete.'}};
+$('cancel').onclick=()=>$('dlg').close();
+$('addBtn').onclick=()=>openEd(null,{});
+$('prev').onclick=()=>{off--;renderRun()};$('next').onclick=()=>{off++;renderRun()};$('today').onclick=()=>{off=0;renderRun()};
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-id],[data-new],[data-pf],[data-sf],[data-mx]');if(!t||e.target.closest('select'))return;
+  if(t.dataset.new){const w=+t.dataset.w;const d=addD(thisMon,w*7);openEd(null,{pillar:t.dataset.new,date:iso(w===0&&d<new Date()?new Date():d)});return}
+  if(t.dataset.pf){fP=t.dataset.pf;renderList();return}
+  if(t.dataset.sf){fS=t.dataset.sf;renderList();return}
+  if(t.dataset.mx){if(!db||!canWrite)return;const k=t.dataset.mx;const nm=Object.assign({},mix,{[k]:Math.max(0,Math.min(7,(mix[k]||0)+ +t.dataset.d))});mix=nm;render();try{await db.doc('plan/settings').set({mix:nm})}catch(err){$('status').textContent='Could not save the weekly mix.'}return}
+  const x=pieces.find(p=>p.id===t.dataset.id);if(x)openEd(x);
+});
+document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.st;if(!id||!db)return;try{await db.collection('pieces').doc(id).update({status:e.target.value,updated:Date.now()})}catch(err){$('status').textContent='Could not update status.'}});
+
+render();
+(async()=>{
+  db=await window.claude?.use?.('db');
+  if(!db){$('status').textContent='Saved data is not available in this view. Open the page on claude.ai while signed in.';canWrite=false;render();return}
+  try{const u=await window.claude.use('user');const c=u&&await u.can('data.write');if(c===false){canWrite=false;$('addBtn').hidden=true}}catch(e){}
+  const timer=setTimeout(()=>$('status').textContent='Still waiting for saved data. It may be out of date.',1e4);
+  db.collection('pieces').onSnapshot(s=>{pieces=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!s.metadata.fromCache){clearTimeout(timer);$('status').textContent=canWrite?'Saved for everyone on this page. Click a slot or a reel to edit.':'View only.'}render()},e=>{clearTimeout(timer);$('status').textContent='Could not load reels.'});
+  db.doc('plan/settings').onSnapshot(s=>{if(s.exists&&s.data().mix)mix=Object.assign({info:1,humor:1,vlog:1,product:1},s.data().mix);render()},()=>{});
+})();
+}
+</script>
