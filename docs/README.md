@@ -63,3 +63,8 @@ Branch: `claude/zen-keller-8fkh4v` (or `main` after merging), folder **/docs** >
 - `config.js` – your sheet links
 - `sample_posts.csv` – made-up demo posts shown until the sheet has posts
 - `sheet_template.csv` – header row for the Google Sheet
+
+## Reels Planner
+
+A weekly reels planner with key moments lives in [`planner/`](planner/).
+See [`planner/README.md`](planner/README.md) to set it up.
