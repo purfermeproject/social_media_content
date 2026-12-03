@@ -20,7 +20,7 @@ h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
 h2{font-size:clamp(22px,2.6vw,28px);font-weight:700;margin-bottom:6px}
 .sub{color:var(--mute);margin:6px 0 0;max-width:68ch}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
-.figs{display:grid;grid-template-columns:repeat(4,max-content);gap:0 28px}
+.figs{display:grid;grid-template-columns:repeat(5,max-content);gap:0 28px}
 .fg b{display:block;font:700 clamp(26px,3.2vw,40px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 .fg span{font-size:13px;color:var(--mute)}
 .fg.hero b{color:var(--go)}.fg.warn b{color:var(--gap)}
@@ -79,7 +79,22 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}legend{font-size:14px;font-weight:600;padding:0 6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.acts .del{margin-right:auto;color:var(--gap)}
 .toast{font-size:14px;color:var(--mute);min-height:20px}
-@media(max-width:860px){.top{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,max-content);gap:14px 28px}}
+.alert{margin:18px 0 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--gap) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--gap) 40%,var(--bg));font-size:15px}
+.alert b{color:var(--gap)}
+.mrow{display:grid;gap:4px;align-content:start}
+.mchip{display:block;width:100%;text-align:left;min-height:0;padding:5px 8px;font-size:13px;line-height:1.3;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.mchip.ok{border-color:var(--go);color:var(--go)}.mchip.urg{border-color:var(--gap);color:var(--gap);font-weight:600}
+.mchip small{color:var(--mute);font-weight:400}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px 28px;margin-top:18px}
+.month h3{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.mom{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mom .dd{font:700 24px/1 "Space Grotesk",sans-serif;text-align:center}.mom .dd small{display:block;font:500 12px Inter;color:var(--mute);margin-top:3px}
+.mom .nm{font-weight:600}.mom .an{font-size:14px;margin:2px 0 4px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--mute);margin-right:6px}
+.mst{font-size:13px}.mst.ok{color:var(--go);font-weight:600}.mst.urg{color:var(--gap);font-weight:600}
+.mom .acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mom .acts2 button{min-height:32px;padding:3px 10px;font-size:13px}
+@media(max-width:1100px){.top{grid-template-columns:1fr}}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,max-content);gap:14px 28px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
 </style>
 
@@ -94,8 +109,10 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}l
       <div class="fg"><b id="kReady">–</b><span>reels ready to post</span></div>
       <div class="fg"><b id="kProd">–</b><span>in production</span></div>
       <div class="fg warn"><b id="kGaps">–</b><span>empty slots, next 3 wks</span></div>
+      <div class="fg warn"><b id="kMom">–</b><span>moments need a reel</span></div>
     </div>
   </div>
+  <div class="alert" id="alert" hidden></div>
   <div class="bar">
     <button id="prev" aria-label="Earlier weeks">←</button><button id="today">This week</button><button id="next" aria-label="Later weeks">→</button>
     <span class="grow"></span>
@@ -104,6 +121,17 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}l
   </div>
   <div class="scroll"><div class="run" id="run"></div></div>
   <p class="toast" id="status">Loading…</p>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <div class="top" style="align-items:end">
+    <div>
+      <h2>Key moments</h2>
+      <p class="muted" style="margin:0">Sales days, holidays and social media days for the next 12 months. Each one shows when to start planning so there's time to script, shoot and edit. Link a reel to a moment and it turns green.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="showPast" aria-pressed="false">Show past</button><button class="pri" id="addMom">+ Add moment</button></div>
+  </div>
+  <div class="months" id="months"></div>
 </div></section>
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="wrap grid2">
@@ -160,6 +188,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}l
   </div>
   <div class="fr">
     <label>Owner<input id="f_owner" maxlength="60"></label>
+    <label>Moment (optional)<select id="f_event"></select></label>
     <label>Hook style<select id="f_hookStyle"><option></option><option>Question</option><option>Bold claim</option><option>Relatable POV</option><option>Trend audio</option><option>Behind the scenes</option><option>List / numbers</option><option>Story</option><option>Demo</option></select></label>
   </div>
   <label>Hook (first line / first 3 seconds)<input id="f_hook" maxlength="200"></label>
@@ -170,6 +199,19 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}l
   </fieldset>
   <p class="toast" id="dlgMsg"></p>
   <div class="acts"><button type="button" class="del" id="delBtn">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="pri" id="saveBtn">Save</button></div>
+</form></dialog>
+
+<dialog id="dlgE"><form class="ed" id="edE" method="dialog">
+  <h2 id="dlgET">New moment</h2>
+  <label>Name<input id="e_name" required maxlength="80" placeholder="e.g. Our 5th anniversary"></label>
+  <div class="fr">
+    <label>Date<input id="e_date" type="date" required></label>
+    <label>Kind<select id="e_kind"><option>Sale</option><option>Holiday</option><option>Awareness day</option><option>Social trend</option><option>Our own</option></select></label>
+    <label>Start planning (weeks before)<input id="e_lead" type="number" min="0" max="12" step="1" value="3"></label>
+  </div>
+  <label>Reel angle<textarea id="e_angle" rows="2" maxlength="300" placeholder="What could we post for it?"></textarea></label>
+  <p class="toast" id="dlgEMsg"></p>
+  <div class="acts"><button type="button" class="del" id="delE">Delete</button><button type="button" id="cancelE">Cancel</button><button type="submit" class="pri" id="saveE">Save</button></div>
 </form></dialog>
 
 <script>
@@ -187,8 +229,15 @@ const fmtD=s=>{if(!s)return '';const d=new Date(s+'T12:00');return d.toLocaleDat
 const pn=id=>(P.find(p=>p.id===id)||{n:id}).n;
 const pc=id=>(P.find(p=>p.id===id)||{c:'var(--mute)'}).c;
 const today=iso(new Date());const thisMon=mon(new Date());
-let pieces=[],mix={info:1,humor:1,vlog:1,product:1},off=0,fP='all',fS='open',db=null,canWrite=true,editing=null;
+let events=[],showPast=false,editingE=null,pieces=[],mix={info:1,humor:1,vlog:1,product:1},off=0,fP='all',fS='open',db=null,canWrite=true,editing=null;
 
+const KIND_PILLAR={Sale:'product','Awareness day':'info','Social trend':'humor',Holiday:'vlog','Our own':'vlog'};
+function mState(e){const n=pieces.filter(x=>x.event===e.id).length;const by=iso(addD(new Date(e.date+'T12:00'),-7*(+e.lead||0)));const r=n+' reel'+(n>1?'s':'');
+  if(e.date<today)return{k:n?'ok':'urg',t:n?'Covered · '+r:'Missed',n,by};
+  if(n)return{k:'ok',t:r+' planned',n,by};
+  if(by<=today)return{k:'urg',t:'No reel yet. Plan now',n,by};
+  return{k:'',t:'Start planning by '+fmtD(by),n,by}}
+const daysTo=s=>Math.round((new Date(s+'T12:00')-new Date(today+'T12:00'))/864e5);
 function weekOf(s){return Math.round((mon(new Date(s+'T12:00'))-thisMon)/6048e5)}
 function stats(){
   const wk=P.reduce((a,p)=>a+(mix[p.id]||0),0)||1;
@@ -196,12 +245,17 @@ function stats(){
   const prod=pieces.filter(x=>lvl(x.status)===2).length;
   let gaps=0;for(let w=1;w<=3;w++)for(const p of P){const n=pieces.filter(x=>x.pillar===p.id&&x.date&&weekOf(x.date)===w).length;gaps+=Math.max(0,(mix[p.id]||0)-n)}
   const weeks=ready/wk;
+  const urg=events.filter(e=>e.date>=today&&mState(e).k==='urg').sort((a,b)=>a.date.localeCompare(b.date));
+  $('kMom').textContent=urg.length;
+  $('alert').hidden=!urg.length;
+  $('alert').innerHTML=urg.slice(0,3).map(e=>{const d=daysTo(e.date);return `<b>${esc(e.name)}</b> is ${d===0?'today':d===1?'tomorrow':'in '+d+' days'} (${esc(fmtD(e.date))}) and has no reel planned.`}).join(' ')+(urg.length>3?` Plus ${urg.length-3} more below.`:'');
   $('kWeeks').textContent=weeks.toFixed(1);$('kReady').textContent=ready;$('kProd').textContent=prod;$('kGaps').textContent=gaps;
   $('headline').textContent=pieces.length?(weeks>=3?`You have ${weeks.toFixed(1)} weeks of finished reels in hand. The runway is safe.`:`${weeks.toFixed(1)} of 3 weeks ready. Finish ${Math.max(0,Math.ceil(3*wk-ready))} more reels to reach the 3-week buffer.`):'Plan four pillars a week and keep three weeks of finished reels ready to post.';
 }
 function renderRun(){
   const weeks=[0,1,2,3].map(i=>off+i);
   let h='<div></div>'+weeks.map(w=>{const a=addD(thisMon,w*7),b=addD(a,6);const lab=w===0?'This week':w===1?'Next week':w>0?`In ${w} weeks`:`${-w} wk${w<-1?'s':''} ago`;return `<div class="wh${w===0?' now':''}">${lab}<small>${a.toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${b.toLocaleDateString(undefined,{day:'numeric',month:'short'})}</small></div>`}).join('');
+  h+='<div class="pl"><span>Moments</span></div>'+weeks.map(w=>`<div class="mrow">${events.filter(e=>e.date&&weekOf(e.date)===w).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const st=mState(e);return `<button class="mchip ${st.k}" data-ev="${esc(e.id)}" title="${esc(st.t)}">${esc(e.name)} <small>${esc(fmtD(e.date))}${st.k==='urg'?' · no reel':''}</small></button>`}).join('')}</div>`).join('');
   for(const p of P){
     h+=`<div class="pl"><span class="dot" style="background:${p.c}"></span><span>${p.n}<br><span class="muted">${mix[p.id]||0}/wk</span></span></div>`;
     for(const w of weeks){
@@ -245,14 +299,23 @@ function renderWork(){
   if(top.length)h+=`<h3 style="font:700 18px 'Space Grotesk';margin:26px 0 6px">Top reels by shares + saves per 1k views</h3><div class="scroll"><table class="stack"><thead><tr><th>Reel</th><th>Pillar</th><th>Hook</th><th class="num">Views</th><th class="num">Shares+saves /1k</th></tr></thead><tbody>${top.map(x=>`<tr class="rowlink" data-id="${esc(x.id)}"><td data-l="Reel">${esc(x.title)}</td><td data-l="Pillar" class="nw">${esc(pn(x.pillar))}</td><td data-l="Hook">${esc(x.hookStyle||'')}</td><td data-l="Views" class="num">${(+x.m.views).toLocaleString()}</td><td data-l="Shares+saves /1k" class="num">${sc(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
   $('work').innerHTML=h;
 }
-function render(){stats();renderRun();renderList();renderSide();renderWork()}
+function renderMoments(){
+  const end=iso(addD(new Date(),366));
+  const l=events.filter(e=>e.date&&e.date<=end&&(showPast||e.date>=today)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!l.length){$('months').innerHTML='<p class="empty">No moments yet. Add sales, holidays and your own dates with "+ Add moment".</p>';return}
+  const g={};l.forEach(e=>{const k=e.date.slice(0,7);(g[k]=g[k]||[]).push(e)});
+  $('months').innerHTML=Object.keys(g).map(k=>`<div class="month"><h3>${new Date(k+'-15T12:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h3>${g[k].map(e=>{const st=mState(e);const d=new Date(e.date+'T12:00');return `<div class="mom"><div class="dd">${d.getDate()}<small>${d.toLocaleDateString(undefined,{weekday:'short'})}</small></div><div><div class="nm">${esc(e.name)}</div><div><span class="tag">${esc(e.kind||'')}</span><span class="mst ${st.k}">${esc(st.t)}</span></div>${e.angle?`<p class="an">${esc(e.angle)}</p>`:''}<div class="acts2">${e.date>=today&&canWrite?`<button data-plan="${esc(e.id)}">+ Plan a reel</button>`:''}<button data-ev="${esc(e.id)}">Edit</button></div></div></div>`}).join('')}</div>`).join('');
+}
+function render(){stats();renderRun();renderMoments();renderList();renderSide();renderWork()}
 
 $('f_pillar').innerHTML=P.map(p=>`<option value="${p.id}">${p.n}</option>`).join('');
 $('f_status').innerHTML=S.map(s=>`<option>${s}</option>`).join('');
 $('mfields').innerHTML=M.map(([k,n])=>`<label>${n}<input id="m_${k}" type="number" min="0" step="any" inputmode="decimal"></label>`).join('');
-const F=['title','pillar','status','date','format','owner','hookStyle','hook','script','notes'];
+const F=['title','pillar','status','date','format','owner','event','hookStyle','hook','script','notes'];
 function openEd(x,preset){
   editing=x?x.id:null;$('dlgT').textContent=x?'Edit reel':'New reel';$('dlgMsg').textContent='';$('delBtn').hidden=!x;
+  const cur=x&&x.event;const opts=events.filter(e=>e.date>=iso(addD(new Date(),-30))||e.id===cur).sort((a,b)=>a.date.localeCompare(b.date));
+  $('f_event').innerHTML='<option value="">None</option>'+opts.map(e=>`<option value="${esc(e.id)}">${esc(e.name)} · ${esc(fmtD(e.date))}</option>`).join('');
   const d=x||Object.assign({title:'',pillar:'info',status:'Idea',date:'',format:'Reel',owner:'',hookStyle:'',hook:'',script:'',notes:''},preset);
   F.forEach(k=>$('f_'+k).value=d[k]||(k==='format'?'Reel':''));
   M.forEach(([k])=>$('m_'+k).value=x&&x.m&&x.m[k]!=null?x.m[k]:'');
@@ -276,8 +339,10 @@ $('cancel').onclick=()=>$('dlg').close();
 $('addBtn').onclick=()=>openEd(null,{});
 $('prev').onclick=()=>{off--;renderRun()};$('next').onclick=()=>{off++;renderRun()};$('today').onclick=()=>{off=0;renderRun()};
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-id],[data-new],[data-pf],[data-sf],[data-mx]');if(!t||e.target.closest('select'))return;
+  const t=e.target.closest('[data-id],[data-new],[data-pf],[data-sf],[data-mx],[data-ev],[data-plan]');if(!t||e.target.closest('select'))return;
   if(t.dataset.new){const w=+t.dataset.w;const d=addD(thisMon,w*7);openEd(null,{pillar:t.dataset.new,date:iso(w===0&&d<new Date()?new Date():d)});return}
+  if(t.dataset.ev){openE(events.find(x=>x.id===t.dataset.ev));return}
+  if(t.dataset.plan){const ev=events.find(x=>x.id===t.dataset.plan);if(!ev)return;const d=addD(new Date(ev.date+'T12:00'),-2);openEd(null,{event:ev.id,title:ev.name+': ',pillar:KIND_PILLAR[ev.kind]||'product',date:iso(d)<today?today:iso(d)});return}
   if(t.dataset.pf){fP=t.dataset.pf;renderList();return}
   if(t.dataset.sf){fS=t.dataset.sf;renderList();return}
   if(t.dataset.mx){if(!db||!canWrite)return;const k=t.dataset.mx;const nm=Object.assign({},mix,{[k]:Math.max(0,Math.min(7,(mix[k]||0)+ +t.dataset.d))});mix=nm;render();try{await db.doc('plan/settings').set({mix:nm})}catch(err){$('status').textContent='Could not save the weekly mix.'}return}
@@ -285,13 +350,28 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.st;if(!id||!db)return;try{await db.collection('pieces').doc(id).update({status:e.target.value,updated:Date.now()})}catch(err){$('status').textContent='Could not update status.'}});
 
+function openE(e){if(e===undefined)return;editingE=e?e.id:null;$('dlgET').textContent=e?'Edit moment':'New moment';$('dlgEMsg').textContent='';$('delE').hidden=!e;
+  $('e_name').value=e?e.name||'':'';$('e_date').value=e?e.date||'':'';$('e_kind').value=e?e.kind||'Holiday':'Our own';$('e_lead').value=e?(e.lead??3):3;$('e_angle').value=e?e.angle||'':'';
+  $('saveE').disabled=!canWrite;$('dlgE').showModal()}
+$('addMom').onclick=()=>openE(null);
+$('cancelE').onclick=()=>$('dlgE').close();
+$('showPast').onclick=()=>{showPast=!showPast;$('showPast').setAttribute('aria-pressed',showPast);$('showPast').textContent=showPast?'Hide past':'Show past';renderMoments()};
+$('edE').addEventListener('submit',async e=>{e.preventDefault();if(!db||!canWrite)return;
+  const o={name:$('e_name').value.trim(),date:$('e_date').value,kind:$('e_kind').value,lead:Math.max(0,Math.min(12,+$('e_lead').value||0)),angle:$('e_angle').value.trim()};
+  if(!o.name||!o.date){$('dlgEMsg').textContent='Name and date are needed.';return}
+  $('saveE').disabled=true;try{await (editingE?db.collection('events').doc(editingE):db.collection('events').doc()).set(o);$('dlgE').close()}catch(err){$('dlgEMsg').textContent='Could not save. Try again.'}finally{$('saveE').disabled=!canWrite}});
+let delEArm=false;
+$('delE').onclick=async()=>{if(!delEArm){delEArm=true;$('delE').textContent='Click again to delete';setTimeout(()=>{delEArm=false;$('delE').textContent='Delete'},3000);return}
+  delEArm=false;$('delE').textContent='Delete';try{await db.collection('events').doc(editingE).delete();$('dlgE').close()}catch(e){$('dlgEMsg').textContent='Could not delete.'}};
+
 render();
 (async()=>{
   db=await window.claude?.use?.('db');
   if(!db){$('status').textContent='Saved data is not available in this view. Open the page on claude.ai while signed in.';canWrite=false;render();return}
-  try{const u=await window.claude.use('user');const c=u&&await u.can('data.write');if(c===false){canWrite=false;$('addBtn').hidden=true}}catch(e){}
+  try{const u=await window.claude.use('user');const c=u&&await u.can('data.write');if(c===false){canWrite=false;$('addBtn').hidden=true;$('addMom').hidden=true}}catch(e){}
   const timer=setTimeout(()=>$('status').textContent='Still waiting for saved data. It may be out of date.',1e4);
   db.collection('pieces').onSnapshot(s=>{pieces=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!s.metadata.fromCache){clearTimeout(timer);$('status').textContent=canWrite?'Saved for everyone on this page. Click a slot or a reel to edit.':'View only.'}render()},e=>{clearTimeout(timer);$('status').textContent='Could not load reels.'});
+  db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},()=>{});
   db.doc('plan/settings').onSnapshot(s=>{if(s.exists&&s.data().mix)mix=Object.assign({info:1,humor:1,vlog:1,product:1},s.data().mix);render()},()=>{});
 })();
 }
